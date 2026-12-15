@@ -1,0 +1,13 @@
+{
+  "name": "claude-empreinte",
+  "description": "Empreinte écologique des sessions Claude Code",
+  "owner": { "name": "Olivier Recher" },
+  "plugins": [
+    {
+      "name": "empreinte",
+      "description": "Impact écologique (énergie, CO₂e, eau) de tes sessions Claude Code, avec des comparaisons parlantes. Calcul 100 % local.",
+      "source": "./",
+      "category": "productivity"
+    }
+  ]
+}

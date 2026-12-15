@@ -1,0 +1,13 @@
+{
+  "name": "claude-empreinte",
+  "version": "1.0.0",
+  "description": "Impact écologique (énergie, CO₂e, eau) de tes sessions Claude Code, calculé en local depuis tes transcripts.",
+  "type": "module",
+  "bin": { "empreinte": "bin/empreinte.mjs" },
+  "files": ["bin", "src", "data", "METHODOLOGY.md", "skills", ".claude-plugin"],
+  "engines": { "node": ">=18" },
+  "scripts": { "test": "node --test" },
+  "repository": { "type": "git", "url": "git+https://github.com/OlivierRecher/claude-empreinte.git" },
+  "keywords": ["claude", "claude-code", "co2", "carbone", "ecologie", "green-it"],
+  "license": "MIT"
+}

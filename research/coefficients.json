@@ -1,0 +1,228 @@
+{
+  "meta": {
+    "title": "claude-empreinte — sourced coefficients for inference footprint of Claude Code sessions",
+    "date": "2026-12-15",
+    "scope": "Inference only (training excluded by default; optional separate term below). Per API call, from local transcripts.",
+    "formula": {
+      "context_term": "f(L) = 1 + L / L_ref, with L = input + cache_write + cache_read of the call (tokens)",
+      "E_accel_Wh": "e_out[class] * ( (output + w_in*(input + cache_write)) * f(L) + w_cr*cache_read ) * speed_factor",
+      "E_server_Wh": "E_accel * overhead",
+      "E_facility_Wh": "E_server * pue",
+      "CO2e_g": "E_facility/1000 * grid_intensity + E_facility/1000 * embodied",
+      "water_L": "E_server/1000 * wue_onsite + E_facility/1000 * water_offsite",
+      "fallback_without_context_term": "replace f(L)=1 and w_cr by w_cr_flat"
+    },
+    "conventions": "low/high bracket the IMPACT (low = smaller footprint), not the raw value: e.g. context_L_ref.low is the LARGEST L_ref. e_out is at accelerator level, short context (L ~ 1-2k), standard speed. Output tokens include thinking tokens. 5m and 1h cache writes cost the same compute (only storage time differs, negligible).",
+    "status": "e_out, w_in, w_cr, L_ref and speed_factor are reasoned estimates triangulated from the sources listed; Anthropic publishes no energy, PUE, location or emissions data (checked 2026-12-15). PUE, grid, water and embodied factors are taken from primary reports."
+  },
+
+  "pricing_usd_per_mtok_checked_2026_12_15": {
+    "source": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "claude-fable-5-2": {"input": 8, "cache_write_5m": 10, "cache_write_1h": 16, "cache_read": 0.20, "output": 40, "fast_input": 16, "fast_output": 80, "cache_read_ratio_to_input": 0.025},
+    "claude-fable-5-1 / claude-fable-5": {"input": 10, "output": 50, "cache_read": "0.25 (5.1) / 1.00 (5)"},
+    "claude-opus-5-5": {"input": 4, "cache_write_5m": 5, "cache_write_1h": 8, "cache_read": 0.20, "output": 20, "fast_input": 8, "fast_output": 40, "cache_read_ratio_to_input": 0.05},
+    "claude-opus-5 / 4-8 / 4-7 / 4-6 / 4-5": {"input": 5, "cache_write_5m": 6.25, "cache_write_1h": 10, "cache_read": 0.50, "output": 25, "fast_opus_5": "10 / 50", "fast_opus_4_6_historical": "30 / 150 (6x, Feb 2026, https://simonwillison.net/2026/Feb/7/claude-fast-mode/)"},
+    "claude-opus-4-1 / claude-opus-4": {"input": 15, "cache_read": 1.50, "output": 75},
+    "claude-sonnet-5-5": {"input": 2, "cache_write_5m": 2.5, "cache_write_1h": 4, "cache_read": 0.10, "output": 10, "cache_read_ratio_to_input": 0.05},
+    "claude-sonnet-5": {"input": 2, "cache_read": 0.20, "output": 10},
+    "claude-sonnet-4-6 / 4-5 / 4": {"input": 3, "cache_read": 0.30, "output": 15, "sonnet_4_long_context_2025": ">200K prompt: 6 / 22.50 (https://claude.com/blog/1m-context, 2025-08-12)"},
+    "claude-haiku-5-5": {"input": 0.10, "cache_read": 0.01, "output": 0.50, "over_100k_prompt": {"input": 0.50, "cache_read": 0.05, "output": 2.50}},
+    "claude-haiku-4-5": {"input": 1, "cache_read": 0.10, "output": 5},
+    "modifiers": "inference_geo 'us' = 1.1x on all token categories (Claude 4.6+); fast mode 'up to 2.5x higher output tokens per second', prices 2x standard on Opus 5.5 / Fable 5.2 / Opus 5; web search $10 per 1,000 searches; tokenizer of Claude 4.7+ yields ~30% more tokens for the same text.",
+    "fast_mode_source": "https://platform.claude.com/docs/en/build-with-claude/fast-mode"
+  },
+
+  "parameters": {
+    "e_out": {
+      "haiku": {
+        "low": 1.0e-5, "central": 4.5e-5, "high": 2.25e-4, "unit": "Wh per output token (accelerator only, short context)",
+        "sources": ["https://raw.githubusercontent.com/genai-impact/ecologits/main/ecologits/data/models.json", "https://platform.claude.com/docs/en/about-claude/pricing"],
+        "note": "0.15 x opus. EcoLogits estimates Haiku 4.5/5.5 as dense 10-35B (vs Opus MoE 70-200B active); fixed per-token overheads keep it above the pure parameter ratio. Haiku 5.5 price ($0.50/MTok out, 1/40 of Opus 5.5) points to the low end."
+      },
+      "sonnet": {
+        "low": 4.5e-5, "central": 1.35e-4, "high": 6.75e-4, "unit": "Wh per output token (accelerator only, short context)",
+        "sources": ["https://raw.githubusercontent.com/genai-impact/ecologits/main/ecologits/data/models.json", "https://platform.claude.com/docs/en/about-claude/pricing", "https://arxiv.org/abs/2505.09598"],
+        "note": "0.45 x opus: EcoLogits active-param midpoints Sonnet 5.5 29-88B vs Opus 5.5 70-200B (0.43) and output price ratio 10/20 (0.5). Jegham et al. v6 give Claude 3.7 Sonnet 0.95 Wh per 100-in/300-out query (~3 mWh/token facility) = above 'high' (latency x batch-8 method, judged 4-20x too high by Oviedo et al.)."
+      },
+      "opus": {
+        "low": 1.0e-4, "central": 3.0e-4, "high": 1.5e-3, "unit": "Wh per output token (accelerator only, short context)",
+        "sources": [
+          "https://arxiv.org/abs/2508.15734",
+          "https://arxiv.org/abs/2509.20241",
+          "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use",
+          "https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md",
+          "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf",
+          "https://ecologits.ai/latest/methodology/llm_inference/"
+        ],
+        "note": "Reference class. Triangulation: (1) Google median Gemini prompt 0.14 Wh active accelerators / 0.24 Wh total; (2) Oviedo et al. (Joule 2026) frontier >200B on H100: median 0.31 Wh/query (IQR 0.16-0.60); (3) Epoch: 0.3 Wh per 500-token GPT-4o answer incl. overhead => ~0.27 mWh/token accelerator; (4) DeepSeek V3/R1 production (37B active, 14.8k out tok/s per H800 node, 20-22 tok/s/user): 0.23-0.32 mWh/out token all-in server level at 7-10 kW/node; scaled to ~2-5x active params, 2-3x faster per-user speed, newer chips => 0.15-1.4 mWh. Central reproduces Google's 0.24 Wh for a 400-token prompt. High stays below EcoLogits (Opus 5.5 = 32 H100 x f_E => 2.6-5.0 mWh/token GPU-only, FP16/batch-64 assumptions)."
+      },
+      "fable": {
+        "low": 1.7e-4, "central": 5.0e-4, "high": 2.5e-3, "unit": "Wh per output token (accelerator only, short context)",
+        "sources": ["https://raw.githubusercontent.com/genai-impact/ecologits/main/ecologits/data/models.json", "https://platform.claude.com/docs/en/about-claude/pricing"],
+        "note": "1.67 x opus: EcoLogits Fable 5.2 = MoE 1072B total / 107-320B active (vs Opus 670B / 70-200B, ratio 1.58); output price 40 vs 20 (2.0). Fable 5 / 5.1 are estimated larger (1340B, 134-400B active, price 50): use 1.25 x fable if mapping them separately."
+      }
+    },
+
+    "model_class_mapping": {
+      "rule": "match on model id substring: 'fable' or 'mythos' -> fable; 'opus' -> opus; 'sonnet' -> sonnet; 'haiku' -> haiku; unknown -> opus (conservative).",
+      "note": "No energy source distinguishes generations within a class. Opus 4 / 4.1 were priced 3.75x Opus 5.5 ($75 vs $20 output) and EcoLogits no longer lists Claude 3.x/Opus 4.0/4.1: use the opus 'high' value as a sensitivity case for them (estimate, unsourced).",
+      "sources": ["https://raw.githubusercontent.com/genai-impact/ecologits/main/ecologits/data/models.json"]
+    },
+
+    "w_in": {
+      "low": 0.1, "central": 0.25, "high": 0.5, "unit": "energy of one uncached input / cache-write (prefill) token relative to one output token",
+      "sources": [
+        "https://platform.claude.com/docs/en/about-claude/pricing",
+        "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf",
+        "https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md",
+        "https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp"
+      ],
+      "note": "Same ~2xN_active FLOPs per token, but prefill is compute-bound (high utilisation) while decode is memory-bound. Anthropic input/output price = 0.2; Watershed uses a 3:1 decode:prefill ratio (0.33, from Splitwise); DeepSeek production (node-time split 95 prefill vs 131 decode node-equivalents) and its V3.1 cost chart at position 0 (0.055 vs 0.07 $/MTok) give 0.45-0.8 for very large-batch, slow (20 tok/s) decode. Faster per-user decode (Anthropic) lowers the ratio. Cache writes (5m or 1h) are prefill-computed tokens: same weight."
+    },
+
+    "w_cr": {
+      "low": 0.001, "central": 0.005, "high": 0.02, "unit": "energy of one cache-read token relative to one output token, WHEN the context term f(L) is applied",
+      "sources": ["https://platform.claude.com/docs/en/about-claude/pricing", "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf"],
+      "note": "A cache hit skips the prefill matmuls; what remains is loading/storing the KV cache (small) — the attention over the cached prefix is carried by f(L). Price proxy: cache read / output = 0.1x0.2 = 0.02 (most models), 0.05x0.2 = 0.01 (Opus 5.5, Sonnet 5.5), 0.025x0.2 = 0.005 (Fable 5.x). Watershed notes a blended input factor overstates agentic loops. Physical storage/transfer cost is below 0.001 (estimate)."
+    },
+
+    "w_cr_flat": {
+      "low": 0.006, "central": 0.045, "high": 0.35, "unit": "cache-read weight relative to output token, ONLY if f(L) is NOT implemented",
+      "sources": ["https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp"],
+      "note": "Absorbs the context cost: w_cr + (output + w_in*cache_write per call)/L_ref, with ~2,000 output-equivalent tokens per call and L_ref 150k/50k/10k. Less accurate than f(L): prefer the context term."
+    },
+
+    "context_L_ref": {
+      "opus_sonnet_fable": {
+        "low": 150000, "central": 50000, "high": 10000, "unit": "tokens (L at which per-token decode/prefill energy doubles); low = least impact",
+        "sources": ["https://huggingface.co/deepseek-ai/DeepSeek-V3.2-Exp", "https://claude.com/blog/1m-context", "https://arxiv.org/abs/2601.22076", "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf"],
+        "note": "YES, long context pushes e_out up. DeepSeek's measured H800 serving cost (V3.2-Exp report, fig. 'cost.png', read from the chart): decoding with dense MLA attention grows linearly from ~0.07 to ~2.15 $/MTok between position 0 and 128K (L_ref ~ 4k); with sparse attention (DSA) ~0.14 -> 0.25 $/MTok (L_ref ~ 150k, but a higher base). Prefill: 0.055 -> 0.665 (dense, L_ref ~ 12k). Claude's attention design is unpublished; flat pricing to 1M context (Claude 4.6+) and the 2025 Sonnet 4 surcharge (output x1.5 above 200K) suggest efficient long-context serving, so central 50k (reasoned estimate). High 10k = dense attention scaled to a larger model (bigger weight cost per token raises L_ref)."
+      },
+      "haiku": {
+        "low": 60000, "central": 20000, "high": 5000, "unit": "tokens",
+        "sources": ["https://platform.claude.com/docs/en/about-claude/pricing"],
+        "note": "Small models spend less per token on weights, so the KV/attention term dominates earlier. Haiku 5.5 charges 5x on output (and input) above 100K-token prompts: (1+200k/L)/(1+20k/L)=5 gives L_ref ~ 25k (price proxy, estimate)."
+      }
+    },
+
+    "speed_factor": {
+      "low": 1.3, "central": 2.0, "high": 4.0, "unit": "multiplier on E_accel for usage.speed == 'fast'",
+      "sources": ["https://platform.claude.com/docs/en/build-with-claude/fast-mode", "https://platform.claude.com/docs/en/about-claude/pricing", "https://simonwillison.net/2026/Feb/7/claude-fast-mode/", "https://arxiv.org/abs/2601.22076"],
+      "note": "Fast mode = same model, 'faster inference configuration', up to 2.5x output tokens/s, priced 2x on Opus 5.5 / Fable 5.2 / Opus 5. Higher per-user speed means smaller batches; ML.ENERGY measured 3-5x energy/token gains from batching. Central = current price ratio. For claude-opus-4-6 fast calls (priced 6x, $30/$150, Feb 2026) use low 1.5 / central 3 / high 6 (estimate)."
+    },
+
+    "overhead": {
+      "low": 1.3, "central": 1.57, "high": 2.0, "unit": "E_server / E_accel (host CPU+DRAM, idle/reserved machines), excluding PUE",
+      "sources": ["https://arxiv.org/abs/2508.15734", "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use"],
+      "note": "Google (Elsworth et al. 2025): 0.14 Wh accelerators + 0.06 CPU/DRAM + 0.02 idle = 0.22 Wh IT => 1.57; +0.02 Wh facility (PUE) => 0.24. The often-quoted 2.4x is 0.24 vs a 0.10 Wh 'narrow' estimate (active TPU only, top-10% most efficient data centres): it mixes PUE, host, idle AND fleet-vs-best efficiency, so it must not be used as 'overhead' together with PUE. High ~ Epoch's 1,500 W per 700 W H100 incl. data centre (~2.1 with PUE)."
+    },
+
+    "pue": {
+      "low": 1.09, "central": 1.12, "high": 1.20, "unit": "dimensionless",
+      "sources": ["https://aws.amazon.com/sustainability/", "https://www.datacenterdynamics.com/en/news/googles-electricity-use-grew-37-percent-in-2025-largest-annual-rise-to-date/", "https://sustainability.google/google-2026-environmental-report/", "https://ecologits.ai/latest/methodology/llm_inference/"],
+      "note": "AWS 2025 global average 1.14 (1.15 in 2024); Google fleet 2025 1.09. Anthropic serves on AWS (Trainium), Google Cloud (TPU) and Azure/Fluidstack; EcoLogits uses 1.09-1.14 for Anthropic and 1.20 for Azure OpenAI (high)."
+    },
+
+    "grid_intensity": {
+      "low": 270, "central": 340, "high": 420, "unit": "gCO2e/kWh, location-based",
+      "sources": ["https://www.epa.gov/egrid/summary-data", "https://eta-publications.lbl.gov/sites/default/files/2024-12/us_data_center_energy_usage_report_lbnl-2001637.pdf", "https://watershed.com/blog/research-ai-emissions", "https://www.anthropic.com/news/expanding-our-use-of-google-cloud-tpus-and-services", "https://anthropic.com/news/google-broadcom-partnership-compute"],
+      "note": "LBNL 2024 report: electricity of US data centres = 0.34 kgCO2e/kWh in 2023 (location-weighted), US average 0.35. Bistline 2026 (via Watershed): ~307 today. Site-weighted check (Indiana/Ohio RFCW 30%, Virginia SRVC 20%, Oregon NWPP 10%, Iowa MROW 10%, Oklahoma SPSO 10%, Texas ERCT 10%, upstate NY 5%, non-US 5% at 250) = 341. inference_geo 'global' may run outside the US (undisclosed locations); Anthropic says the 'vast majority' of new TPU capacity is US-sited: use the same central.",
+      "regions_eGRID2023_rev2_gCO2e_per_kWh": {
+        "SRVC (Virginia, AWS us-east-1; Google SC/NC)": 270.5,
+        "RFCW (Ohio us-east-2; Indiana Project Rainier)": 415.5,
+        "RFCE (PJM East)": 271.8,
+        "NWPP (Oregon us-west-2; Google The Dalles)": 288.2,
+        "MROW (Iowa, Google Council Bluffs)": 420.3,
+        "SPSO (Oklahoma, Google Pryor)": 397.2,
+        "ERCT (Texas, Fluidstack/Anthropic sites)": 334.1,
+        "NYUP (upstate New York, Fluidstack/Anthropic sites)": 110.1,
+        "US total": 349.7,
+        "conversion": "lb/MWh x 0.453592; eGRID2023 revision 2 (June 2025) is the edition shown by EPA on 2026-12-15"
+      }
+    },
+
+    "embodied": {
+      "low": 20, "central": 40, "high": 80, "unit": "gCO2e per kWh of facility energy (hardware manufacturing, amortised)",
+      "sources": ["https://arxiv.org/abs/2508.15734", "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf", "https://ecologits.ai/latest/methodology/llm_inference/"],
+      "note": "Google: Scope 1+3 (mostly embodied hardware) = 0.010 g per 0.24 Wh prompt => 42 g/kWh. EcoLogits data (H100 273 kgCO2e + 1/8 of a 5,700 kg server, 3 years) => ~37-53 g/kWh depending on utilisation. Watershed: 0.017 kgCO2e/MTok for the accelerator card only (+25-40% for host/rack). ~12% of operational emissions at 340 g/kWh."
+    },
+
+    "wue_onsite": {
+      "low": 0.12, "central": 0.5, "high": 1.15, "unit": "L per kWh of IT (server) energy",
+      "sources": ["https://aws.amazon.com/sustainability/", "https://arxiv.org/abs/2508.15734", "https://ecologits.ai/latest/methodology/llm_inference/"],
+      "note": "AWS 2025: 0.12 L/kWh (withdrawal); Google: 1.15 L/kWh (WUE category 2, 2023-2024, used for the 0.26 mL/prompt figure). Central = rough AWS/Google mix (estimate). EcoLogits range for Anthropic: 0.13-0.99."
+    },
+
+    "water_offsite": {
+      "low": 1.5, "central": 4.5, "high": 5.1, "unit": "L consumed per kWh of electricity generated (facility energy)",
+      "sources": ["https://eta-publications.lbl.gov/sites/default/files/2024-12/us_data_center_energy_usage_report_lbnl-2001637.pdf", "https://arxiv.org/abs/2505.09598"],
+      "note": "LBNL 2024: 4.52 L/kWh for electricity used by US data centres in 2023 (US average 4.35), includes hydro-reservoir evaporation. Jegham et al. use 5.11. Low = estimate excluding reservoir evaporation (not sourced). Off-site water dominates: Google's 0.26 mL/prompt is on-site only."
+    },
+
+    "web_search": {
+      "low": 0.1, "central": 0.3, "high": 1.0, "unit": "Wh per web_search_request (search backend only; results are already counted as input tokens)",
+      "sources": ["https://green.googleblog.com/2009/05/energy-and-internet_11.html", "https://www.eweek.com/news/green-minded-google-gets-red-faced-over-search-energy-consumption-claims/"],
+      "note": "Only public figure: Google 2009, ~0.0003 kWh (1 kJ) per search. Backend used by Anthropic is undisclosed; range is an estimate. Negligible next to the tokens."
+    },
+
+    "training_amortization_optional": {
+      "low": 0.05, "central": 0.5, "high": 1.3, "unit": "training CO2e as a multiple of inference CO2e (report separately, excluded by default)",
+      "sources": ["https://watershed.com/blog/research-ai-emissions", "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf", "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai"],
+      "note": "Watershed/Bistline 2026: training = 32-56% of total in a case study (5-83% sensitivity) => 0.47-1.27x inference. Watershed's per-token alternative (0.1 kgCO2e/MTok, hyperscaler) applied to all billed tokens would make training ~6x inference for a 95%-cache-read session, so an energy-proportional ratio is preferred for agentic use. Mistral Large 2 training: 20.4 ktCO2e."
+    }
+  },
+
+  "literature_anchors": {
+    "google_gemini_median_prompt_2025": {"value": "0.24 Wh, 0.03 gCO2e (market-based), 0.26 mL (on-site)", "breakdown": "accelerators 0.14, CPU/DRAM 0.06, idle 0.02, facility 0.02 Wh", "source": "https://arxiv.org/abs/2508.15734"},
+    "openai_altman_2025": {"value": "0.34 Wh per average ChatGPT query, no methodology", "source": "https://simonwillison.net/2025/Jun/10/sam-altman/"},
+    "oviedo_microsoft_joule_2026": {"value": "0.31 Wh median per frontier query (IQR 0.16-0.60); long reasoning 3.91 Wh", "source": "https://arxiv.org/abs/2509.20241"},
+    "epoch_gpt4o_2025": {"value": "0.3 Wh (500 out), ~2.5 Wh (10k in), ~40 Wh (100k in, no caching)", "source": "https://epoch.ai/gradient-updates/how-much-energy-does-chatgpt-use"},
+    "mistral_large2_lca_2025": {"value": "1.14 gCO2e, 45 mL, 0.16 mg Sb eq per 400-token response (incl. manufacturing)", "source": "https://mistral.ai/news/our-contribution-to-a-global-environmental-standard-for-ai"},
+    "jegham_v6_2025_claude": {"value": "Claude 3.7 Sonnet 0.95 / 2.99 / 5.67 Wh (100/300, 1k/1k, 10k/1.5k tokens)", "source": "https://arxiv.org/abs/2505.09598"},
+    "watershed_activity_tier_2026": {"value": "0.29 Wh/1k input, 0.87 Wh/1k output (IT level, pre-PUE), PUE 1.10", "source": "https://cdn.sanity.io/files/3ogo9b9g/production/2623a182a6099bf3ddb05cd17f4d23b653111a31.pdf"},
+    "couch_claude_code_2026": {"value": "390 / 1950 / 490 / 39 Wh per MTok (input/output/cache write/cache read); median session 41 Wh", "source": "https://www.simonpcouch.com/blog/2026-01-20-cc-impact/"},
+    "hausfather_claude_code_2026": {"value": "~0.6 kWh median session (~10M tokens), cache read 10% of input energy", "source": "https://skepticalscience.com/print.php?n=6600"},
+    "deepseek_production_2025": {"value": "73.7k in / 14.8k out tokens/s per H800 node, 56.3% KV cache hits, avg KV length 4,989", "source": "https://github.com/deepseek-ai/open-infra-index/blob/main/202502OpenSourceWeek/day_6_one_more_thing_deepseekV3R1_inference_system_overview.md"}
+  },
+
+  "comparisons": {
+    "co2e": {
+      "car_thermal": {"central": 142, "unit": "gCO2e per vehicle-km", "sources": ["https://impactco2.fr/outils/transport/voiturethermique"], "note": "impactCO2 (ADEME, 'Modélisation de l'empreinte carbone de la voiture - 2025'): 31.7 manufacturing + 111 fuel."},
+      "car_electric": {"central": 67.4, "unit": "gCO2e per vehicle-km", "sources": ["https://impactco2.fr/outils/transport/voitureelectrique"], "note": "55.3 manufacturing + 12.1 electricity (French mix)."},
+      "tgv": {"central": 2.93, "unit": "gCO2e per passenger-km", "sources": ["https://impactco2.fr/outils/transport/tgv"], "note": "Base Empreinte ADEME via impactCO2: 0.63 construction + 2.3 traction."},
+      "video_streaming_1h": {"low": 26, "central": 32, "high": 116, "unit": "gCO2e per hour", "sources": ["https://impactco2.fr/outils/usagenumerique", "https://www.arcep.fr/actualites/actualites-et-communiques/detail/n/environnement-071024.html"], "note": "Central derived from impactCO2 default (11.5 kg for 364 h/year); range by device (smartphone to TV) from the ADEME-Arcep-Arcom 2024 study as quoted secondhand."}
+    },
+    "energy_devices": {
+      "led_bulb": {"low": 5, "central": 8, "high": 10, "unit": "W", "sources": [], "note": "Estimate: 806 lm LED (~60 W incandescent equivalent). No ADEME page reachable."},
+      "laptop": {"low": 15, "central": 30, "high": 60, "unit": "W in use", "sources": [], "note": "Estimate (typical use, not charger rating)."},
+      "tv": {"central": 152, "unit": "kWh/year (main TV)", "power_estimate_W": 100, "sources": ["https://librairie.ademe.fr/ged/9519/guide-comment-reduire-facture-electricite.pdf"], "note": "ADEME guide (Panel Elecdom 2020-2023). ~100 W in use is an estimate."},
+      "fridge": {"low": 0.55, "central": 0.55, "high": 0.90, "unit": "kWh/day", "sources": ["https://librairie.ademe.fr/ged/9519/guide-comment-reduire-facture-electricite.pdf"], "note": "ADEME: 201 kWh/year (simple, 220 L); 328 kWh/year (combined fridge-freezer, 320 L)."},
+      "microwave": {"low": 800, "central": 1000, "high": 1200, "unit": "W", "sources": ["https://www.fournisseurs-electricite.com/compteur/suivi-conso/wattris"], "note": "Nameplate order of magnitude (supplier sites)."},
+      "electric_kettle": {"low": 2000, "central": 2000, "high": 2200, "unit": "W", "sources": ["https://www.fournisseurs-electricite.com/compteur/suivi-conso/wattris", "https://particulier.edf.fr/fr/accueil/guide-energie/electricite/consommation-electrique-cuisine.html"], "note": "EDF: 88 kWh/year for a kettle."},
+      "oven": {"low": 2000, "central": 2500, "high": 4000, "unit": "W", "sources": ["https://particuliers.engie.fr/economies-energie/conseils-economies-energie/conseils-calcul-consommation/calculer-puissance-electrique-appareils.html", "https://librairie.ademe.fr/ged/9519/guide-comment-reduire-facture-electricite.pdf"], "note": "ADEME: electric oven 64 L = 133 kWh/year."},
+      "hair_dryer": {"low": 800, "central": 1800, "high": 2000, "unit": "W", "sources": ["https://www.kelwatt.fr/guide/compteur/calcul-puissance-electrique-watt", "https://www.fournisseurs-electricite.com/compteur/suivi-conso/wattris"], "note": "Nameplate order of magnitude."},
+      "washing_machine": {"low": 0.5, "central": 0.7, "high": 1.0, "unit": "kWh per cycle", "sources": [], "note": "Estimate (EU energy label range for eco 40-60 programmes); not found in ADEME sources reached."},
+      "smartphone_full_charge": {"low": 12, "central": 18, "high": 22, "unit": "Wh from the wall", "sources": [], "note": "Estimate: 3,300-5,000 mAh x 3.85 V = 13-19 Wh battery + ~15% charging losses."}
+    },
+    "water": {
+      "glass": {"central": 0.25, "low": 0.2, "high": 0.25, "unit": "L", "sources": [], "note": "Common glass 20-25 cL (convention)."},
+      "bottle": {"central": 1.5, "unit": "L", "sources": [], "note": "Definition."},
+      "shower_5min": {"low": 35, "central": 60, "high": 100, "unit": "L", "sources": ["https://agirpourlatransition.ademe.fr/particuliers/maison/astuces-reduire-facture-deau-denergie"], "note": "ADEME: quick shower <5 min ~ 35 L (economical head). Standard heads 12-20 L/min => 60-100 L (estimate)."}
+    }
+  },
+
+  "sanity_checks_central": {
+    "a_gemini_like_400_out_400_in_opus": {"E_accel_Wh": 0.152, "E_facility_Wh": 0.266, "compare": "Google median 0.24 Wh (0.14 accelerators). sonnet 0.120, haiku 0.040, fable 0.443 Wh"},
+    "b_opus_100k_cache_read_2k_write_500_out": {"f_L": 3.04, "E_accel_Wh": 1.062, "E_facility_Wh": 1.867, "CO2e_g": 0.71, "water_mL": 9.2},
+    "c_opus_session_11.1M_cr_0.51M_cw_0.2M_out_avgL_100k": {"E_accel_Wh": 311, "E_facility_Wh": 548, "CO2e_g": 208, "water_L": 2.7, "Wh_per_usd_of_api_price": 62, "range_e_out_and_L_ref_only_Wh": [106, 9648], "note": "upper end economically implausible (>1,000 Wh per $ billed); see METHODOLOGY.md"}
+  },
+
+  "not_sourced": [
+    "Any Anthropic disclosure of energy per token, hardware mix by model, PUE, serving locations or emissions (none found as of 2026-12-15).",
+    "Claude model sizes and attention architecture (EcoLogits estimates only; context term calibrated on DeepSeek).",
+    "Energy of fast mode (only price and speed are published).",
+    "Share of 'global' inference outside the US.",
+    "Off-site water low bound; device powers for LED, laptop, washing machine, smartphone; glass of water (estimates/conventions).",
+    "Hugging Face AI Energy Score: open models only, no Claude figures; not used numerically."
+  ]
+}

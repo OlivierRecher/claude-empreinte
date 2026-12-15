@@ -1,0 +1,2 @@
+{"type":"user","sessionId":"22222222-bbbb","cwd":"/tmp/autre","timestamp":"2026-11-01T09:00:00.000Z","message":{"role":"user","content":[{"type":"text","text":"Ancienne session"}]}}
+{"type":"assistant","sessionId":"22222222-bbbb","cwd":"/tmp/autre","requestId":"req_9","timestamp":"2026-11-01T09:00:10.000Z","message":{"id":"msg_9","model":"claude-opus-4-8","usage":{"input_tokens":3,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":1000}}}

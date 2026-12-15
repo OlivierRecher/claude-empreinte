@@ -1,0 +1,1 @@
+{"type":"assistant","sessionId":"11111111-aaaa","isSidechain":true,"cwd":"/tmp/demo","requestId":"req_3","timestamp":"2026-12-10T10:00:30.000Z","message":{"id":"msg_3","model":"claude-haiku-5-5","usage":{"input_tokens":5000,"cache_creation_input_tokens":0,"cache_read_input_tokens":0,"output_tokens":300}}}

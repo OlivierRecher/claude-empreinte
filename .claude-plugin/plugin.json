@@ -1,0 +1,10 @@
+{
+  "name": "empreinte",
+  "version": "1.0.0",
+  "description": "Impact écologique (énergie, CO₂e, eau) de tes sessions Claude Code, avec des comparaisons parlantes. Calcul 100 % local.",
+  "author": { "name": "Olivier Recher" },
+  "homepage": "https://github.com/OlivierRecher/claude-empreinte",
+  "repository": "https://github.com/OlivierRecher/claude-empreinte",
+  "license": "MIT",
+  "keywords": ["ecologie", "carbone", "co2", "energie", "green-it", "sobriete"]
+}
