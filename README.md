@@ -80,7 +80,7 @@ La barre affiche en direct `🌍 143 g CO₂e ≈ 🚗 1 km` pour la session en 
 ### Dans T3 Code
 
 - T3 Code fait tourner Claude Code : la skill `/empreinte` y fonctionne telle quelle, et `/empreinte --html` affiche le rapport visuel directement dans le fil.
-- Une variante de la page **Usage** de T3 Code, qui affiche le CO₂e à côté du coût, existe sur une branche de fork. Elle se charge avec *View → Use Custom Frontend…* (voir [Intégration T3 Code](#intégration-t3-code)).
+- La page **Usage** de T3 Code peut afficher le CO₂e, l'énergie et l'eau à côté du coût (total, par modèle, dans le détail d'un modèle) avec une branche de fork chargée comme frontend personnalisé (voir [Intégration T3 Code](#intégration-t3-code)).
 
 ## Comment c'est calculé
 
@@ -101,7 +101,23 @@ Eau      = E_serveur × 0,5 L/kWh (refroidissement) + E_site × 4,5 L/kWh (produ
 
 ## Intégration T3 Code
 
-T3 Code est open source (MIT), mais son [CONTRIBUTING](https://github.com/pingdotgg/t3code/blob/main/CONTRIBUTING.md) n'accepte pas de nouvelles fonctionnalités venant de l'extérieur de l'équipe. L'intégration à la page Usage est donc proposée sous forme de fork, à charger comme frontend personnalisé, une méthode documentée par T3 Code dans [custom-frontends](https://github.com/pingdotgg/t3code/blob/main/docs/user/custom-frontends.md). Ce fork n'est pas officiel et n'est pas affilié à T3 Tools.
+T3 Code est open source (MIT), mais son [CONTRIBUTING](https://github.com/pingdotgg/t3code/blob/main/CONTRIBUTING.md) n'accepte pas de nouvelles fonctionnalités venant de l'extérieur de l'équipe. L'intégration à la page Usage est donc proposée sur la branche [`empreinte-ecologique`](https://github.com/OlivierRecher/t3code/tree/empreinte-ecologique) d'un fork, à charger comme frontend personnalisé, une méthode documentée par T3 Code dans [custom-frontends](https://github.com/pingdotgg/t3code/blob/main/docs/user/custom-frontends.md). Ce fork n'est pas officiel et n'est pas affilié à T3 Tools.
+
+Ce qu'elle ajoute :
+
+- sous le total en dollars : `Claude ≈ 4.1 kg CO₂e · 11 kWh · 54 L water`, avec une infobulle qui donne l'intervalle 5–95 %, l'équivalent en km de voiture et un lien vers cette méthode ;
+- une colonne CO₂e dans le tableau par modèle, et le CO₂e dans la fenêtre de détail d'un modèle.
+
+Le calcul est le même que celui de la commande, porté en TypeScript (`packages/shared/src/usageFootprint.ts`). La page Usage ne connaît pas la taille de contexte de chaque appel : elle utilise la moyenne par modèle, ce qui donne +3 à +8 % par rapport à la commande.
+
+Installation (T3 Code 0.1.16 ou plus récent ; la branche part du tag `v0.1.16`) :
+
+```bash
+git clone -b empreinte-ecologique https://github.com/OlivierRecher/t3code.git t3code-empreinte
+cd t3code-empreinte && vp i && cd apps/web && vp build    # Vite+ : voir docs/operations/00_development.md
+```
+
+Puis, dans T3 Code : *View → Use Custom Frontend…* → choisir `apps/web/dist` → *Trust and Use*. Si ta version de T3 Code est différente, rebase la branche sur le tag correspondant (procédure dans custom-frontends.md).
 
 ## Développement
 
