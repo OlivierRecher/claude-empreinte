@@ -2,7 +2,7 @@
 name: empreinte
 description: Estime l'impact écologique (énergie, CO₂e, eau) des sessions Claude Code de l'utilisateur à partir de ses transcripts locaux, avec des comparaisons parlantes (km en voiture, temps d'allumage d'un appareil, recharges de smartphone, verres d'eau) et des conseils pour réduire. À utiliser quand l'utilisateur demande l'empreinte carbone, la consommation d'énergie ou d'eau, ou l'impact écologique ou environnemental de ses requêtes Claude, de cette session, de sa journée, de sa semaine ou de son mois, ou tape /empreinte.
 argument-hint: "[session|aujourdhui|semaine|mois|tout] [--projet X] [--html]"
-allowed-tools: Bash(node *), Bash(npx -y github:OlivierRecher/claude-empreinte *)
+allowed-tools: Bash(node *), Bash(npx --allow-git=all -y github:OlivierRecher/claude-empreinte *)
 ---
 
 # Empreinte écologique des sessions Claude
@@ -15,7 +15,7 @@ L'outil lit les transcripts locaux (`~/.claude/projects`) et calcule énergie, C
 node "${CLAUDE_SKILL_DIR}/../../bin/empreinte.mjs" <arguments> --sans-couleur
 ```
 
-Si ce chemin n'existe pas (variable non remplacée), utilise `node "${CLAUDE_PLUGIN_ROOT}/bin/empreinte.mjs"`, et en dernier recours `npx -y github:OlivierRecher/claude-empreinte`.
+Si ce chemin n'existe pas (variable non remplacée), utilise `node "${CLAUDE_PLUGIN_ROOT}/bin/empreinte.mjs"`, et en dernier recours `npx --allow-git=all -y github:OlivierRecher/claude-empreinte`.
 
 Choix des arguments d'après la demande (`$ARGUMENTS` s'il y en a) :
 
@@ -40,4 +40,4 @@ La session en cours est détectée automatiquement (variable `CLAUDE_CODE_SESSIO
 
 Pour un rapport visuel (demande de graphique, de « visuel », ou `--html`) : ajoute `--html <fichier temporaire>`. Dans T3 Code, affiche ce fichier avec les outils `html_preview` puis `html_render` (charge-les avec ToolSearch s'ils sont différés). Ailleurs, donne le chemin du fichier.
 
-Pour les consultations régulières, rappelle que la commande dans un terminal ne consomme aucun token : `npx -y github:OlivierRecher/claude-empreinte`.
+Pour les consultations régulières, rappelle que la commande `empreinte` lancée dans un terminal ne consomme aucun token (installation : voir le README du dépôt OlivierRecher/claude-empreinte).

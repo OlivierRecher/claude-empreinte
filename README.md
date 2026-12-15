@@ -47,8 +47,12 @@ Ensuite, `/empreinte` (session en cours), `/empreinte semaine`, `/empreinte mois
 Il faut Node.js 18 ou plus récent.
 
 ```bash
-npx -y github:OlivierRecher/claude-empreinte            # 30 derniers jours
-npm i -g github:OlivierRecher/claude-empreinte          # ou installation durable : commande `empreinte`
+# Essai immédiat (npm 12 n'installe depuis GitHub qu'avec --allow-git=all)
+npx --allow-git=all -y github:OlivierRecher/claude-empreinte
+
+# Installation durable : commande `empreinte`
+git clone https://github.com/OlivierRecher/claude-empreinte ~/.claude-empreinte
+npm i -g ~/.claude-empreinte          # mise à jour : git -C ~/.claude-empreinte pull
 ```
 
 | Commande | Période |
@@ -65,7 +69,7 @@ npm i -g github:OlivierRecher/claude-empreinte          # ou installation durabl
 
 ### Dans la barre d'état de Claude Code
 
-Après `npm i -g …`, ajoute ceci à `~/.claude/settings.json` :
+Après l'installation durable, ajoute ceci à `~/.claude/settings.json` :
 
 ```json
 { "statusLine": { "type": "command", "command": "empreinte statusline" } }
