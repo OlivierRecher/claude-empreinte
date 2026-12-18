@@ -6,7 +6,7 @@ import { tmpdir } from 'node:os'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import { co2, comparisonText, renderLine, renderText } from '../src/format.mjs'
+import { co2, comparisonQuantity, renderLine, renderText } from '../src/format.mjs'
 import { renderHtml } from '../src/html.mjs'
 import { buildReport } from '../src/report.mjs'
 import { readUsage, sessionFiles } from '../src/transcripts.mjs'
@@ -148,8 +148,8 @@ async function main() {
     if (!info.transcript_path) return console.log('🌍 –')
     ;({ calls, sessions } = await readUsage({ files: await sessionFiles(info.transcript_path) }))
     const r = buildReport(calls, sessions, coeffs, { label: 'session' })
-    const car = r.comparisons.find((k) => k.kind === 'car')
-    return console.log(calls.length ? `🌍 ${co2(r.totals.co2eG.central)} ≈ 🚗 ${comparisonText(car).replace(' en voiture thermique', '')}` : '🌍 0 g CO₂e')
+    const car = r.comparisons.find((k) => k.id === 'car')
+    return console.log(calls.length ? `🌍 ${co2(r.totals.co2eG.central)} ≈ ${car.icon} ${comparisonQuantity(car)}` : '🌍 0 g CO₂e')
   }
   if (o.cmd === 'session') {
     ;({ calls, sessions } = await readUsage())

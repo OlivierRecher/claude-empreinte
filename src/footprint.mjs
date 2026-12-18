@@ -150,7 +150,7 @@ function quantile(sorted, q) {
   return sorted[lo] + (sorted[hi] - sorted[lo]) * (i - lo)
 }
 
-function mulberry32(a) {
+export function mulberry32(a) {
   return () => {
     a |= 0
     a = (a + 0x6d2b79f5) | 0

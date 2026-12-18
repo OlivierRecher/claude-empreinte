@@ -61,24 +61,18 @@ export function shortDate(v) {
   return d.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })
 }
 
+// Mise en forme de la quantité selon la forme de l'équivalence (voir data/coefficients.json).
+const QUANTITY = { count: sig, duration, distance }
+
+/** Quantité d'une équivalence mise en forme : « 27 km », « 4 h 58 », « 33 ». */
+export function comparisonQuantity(c) {
+  return QUANTITY[c.form](c.quantity)
+}
+
 /** Phrase d'équivalence, sans icône. */
 export function comparisonText(c) {
-  switch (c.kind) {
-    case 'car':
-      return `${distance(c.km)} en voiture thermique`
-    case 'device':
-      return `${c.label} ${duration(c.hours)}`
-    case 'washing':
-      return plural(c.cycles, 'cycle de lave-linge', 'cycles de lave-linge')
-    case 'phone':
-      return `${plural(c.charges, 'recharge', 'recharges')} de smartphone`
-    case 'water':
-      if (c.unit === 'glass') return plural(c.count, "verre d'eau", "verres d'eau")
-      if (c.unit === 'bottle') return plural(c.count, "bouteille d'eau de 1,5 L", "bouteilles d'eau de 1,5 L")
-      return plural(c.count, 'douche de 5 min', 'douches de 5 min')
-    default:
-      return ''
-  }
+  const template = Math.abs(sigNum(c.quantity)) >= 2 ? (c.many ?? c.one) : c.one
+  return template.replace('{n}', () => comparisonQuantity(c))
 }
 
 /** « 2,6 – 48 kg CO₂e » : l'unité n'est écrite qu'une fois quand elle est commune. */
@@ -174,6 +168,6 @@ export function renderText(r, { color = false } = {}) {
 export function renderLine(r) {
   const t = r.totals
   if (!t.calls) return '🌍 0 g CO₂e'
-  const car = r.comparisons.find((k) => k.kind === 'car')
+  const car = r.comparisons.find((k) => k.id === 'car')
   return `🌍 ${co2(t.co2eG.central)} · ${energy(t.energyWh.central)} · ${water(t.waterL.central)} ≈ ${comparisonText(car)}`
 }

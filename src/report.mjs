@@ -1,6 +1,6 @@
 // Construit le rapport (données seules, sans mise en forme).
 
-import { addCall, centralParams, compute, estimate, modelClass } from './footprint.mjs'
+import { addCall, centralParams, compute, estimate, modelClass, mulberry32 } from './footprint.mjs'
 import { projectName, sessionTitle } from './transcripts.mjs'
 
 /**
@@ -71,13 +71,17 @@ export function buildReport(calls, sessions, coeffs, period) {
     .map(([model, b]) => ({ model, class: modelClass(model), calls: b.calls, ...pickMain(central(b)) }))
     .sort((a, b) => b.co2eG - a.co2eG)
 
+  const from = period.from ?? (calls[0] ? new Date(calls[0].ts) : undefined)
+  const to = period.to ?? new Date()
+  const seed = seedOf([period.label, from ? dayKey(from.getTime()) : '', dayKey(to.getTime()), ...[...bySession.keys()].sort()])
+
   const report = {
     tool: 'claude-empreinte',
     coefficientsVersion: coeffs.version,
     period: {
       label: period.label,
-      from: (period.from ?? (calls[0] ? new Date(calls[0].ts) : undefined))?.toISOString(),
-      to: (period.to ?? new Date()).toISOString(),
+      from: from?.toISOString(),
+      to: to.toISOString(),
     },
     totals: {
       calls: calls.length,
@@ -90,7 +94,7 @@ export function buildReport(calls, sessions, coeffs, period) {
       waterL: est.waterL,
       share: est.share,
     },
-    comparisons: comparisons(est, coeffs.comparisons),
+    comparisons: comparisons(est, coeffs.comparisons, seed),
     byDay: days,
     byModel: models,
     sessions: sessionRows,
@@ -115,35 +119,70 @@ export function dayKey(ts) {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`
 }
 
-/** Équivalences parlantes, calculées sur la valeur centrale. */
-export function comparisons(est, c) {
-  const wh = est.energyWh.central
-  const g = est.co2eG.central
-  const l = est.waterL.central
-  const out = []
+// La voiture thermique ouvre toujours le bloc ; c'est aussi la seule équivalence de la barre d'état.
+const ANCHOR = 'car'
+const TOTAL = { co2e: 'co2eG', energy: 'energyWh', water: 'waterL' }
+// Lignes après la voiture : énergie, eau, puis une équivalence CO₂e libre.
+const SLOTS = ['energy', 'water', 'co2e']
 
-  out.push({ kind: 'car', icon: '🚗', km: g / c.car_g_per_km })
+/**
+ * Équivalences parlantes, calculées sur la valeur centrale, tirées de cfg.catalog.
+ * Hors voiture, les trois lignes viennent de thèmes distincts. On garde les combinaisons dont
+ * l'écart total à la plage de lisibilité (en log) est minimal : 0 dès qu'une combinaison lisible
+ * existe, sinon chaque ligne est la candidate la plus proche de sa plage. Le tirage parmi elles
+ * est pseudo-aléatoire, reproductible pour une même graine.
+ */
+export function comparisons(est, cfg, seed = 0) {
+  const quantity = (e) => est[TOTAL[e.dimension]].central / e.value
+  const line = ({ readable, ...e }) => ({ ...e, quantity: quantity(e) })
+  const anchor = cfg.catalog.find((e) => e.id === ANCHOR)
+  const pools = SLOTS.map((dim) =>
+    cfg.catalog.filter((e) => e.id !== ANCHOR && e.dimension === dim).map((e) => ({ e, gap: gap(quantity(e), rangeOf(e, cfg)) })),
+  )
 
-  const devices = [
-    ['kettle', '🫖', 'une bouilloire allumée'],
-    ['microwave', '🍲', 'un micro-ondes allumé'],
-    ['oven', '🔥', 'un four électrique allumé'],
-    ['tv', '📺', 'une télé allumée'],
-    ['laptop', '💻', 'un ordinateur portable allumé'],
-    ['led', '💡', 'une ampoule LED allumée'],
-  ]
-  const fits = (h) => h >= 3 / 60 && h <= 12
-  let dev = devices.find(([k]) => fits(wh / c.devices_w[k]))
-  if (!dev) dev = wh / c.devices_w.kettle > 12 ? null : devices.at(-1)
-  if (dev) out.push({ kind: 'device', icon: dev[1], device: dev[0], label: dev[2], watts: c.devices_w[dev[0]], hours: wh / c.devices_w[dev[0]] })
-  else out.push({ kind: 'washing', icon: '🧺', cycles: wh / c.washing_cycle_wh })
+  const combos = []
+  for (const a of pools[0]) {
+    for (const b of pools[1]) {
+      if (b.e.theme === a.e.theme) continue
+      for (const c of pools[2]) {
+        if (c.e.theme === a.e.theme || c.e.theme === b.e.theme) continue
+        combos.push({ picks: [a.e, b.e, c.e], gap: a.gap + b.gap + c.gap })
+      }
+    }
+  }
+  const best = Math.min(...combos.map((x) => x.gap))
+  let pool = combos.filter((x) => x.gap <= best + 1e-9).map((x) => x.picks)
 
-  out.push({ kind: 'phone', icon: '📱', charges: wh / c.phone_charge_wh })
+  // Le thème de la ligne libre est tiré d'abord, pour que chaque univers tourne à parts égales.
+  const rnd = mulberry32(seed)
+  const pick = (values) => values[Math.floor(rnd() * values.length)]
+  const free = SLOTS.length - 1
+  const theme = pick(unique(pool.map((p) => p[free].theme)))
+  pool = pool.filter((p) => p[free].theme === theme)
+  for (let i = 0; i < SLOTS.length; i++) {
+    const id = pick(unique(pool.map((p) => p[i].id)))
+    pool = pool.filter((p) => p[i].id === id)
+  }
+  return [anchor, ...(pool[0] ?? [])].filter(Boolean).map(line)
+}
 
-  if (l < 24 * c.glass_l) out.push({ kind: 'water', icon: '🥛', unit: 'glass', count: l / c.glass_l })
-  else if (l < c.shower_l) out.push({ kind: 'water', icon: '🧴', unit: 'bottle', count: l / c.bottle_l })
-  else out.push({ kind: 'water', icon: '🚿', unit: 'shower', count: l / c.shower_l })
-  return out
+const rangeOf = (e, cfg) => e.readable ?? cfg.readable[e.form === 'duration' ? 'duration' : 'count']
+
+/** Écart (en log) entre une quantité et une plage ; 0 si elle est dedans. */
+function gap(q, { min, max }) {
+  if (!(q > 0)) return Infinity
+  if (q < min) return Math.log(min / q)
+  if (q > max) return Math.log(q / max)
+  return 0
+}
+
+const unique = (values) => [...new Set(values)]
+
+/** Graine du tirage : même périmètre (période au jour près, sessions), même rapport. */
+function seedOf(parts) {
+  let h = 0x811c9dc5
+  for (const ch of parts.join('\n')) h = Math.imul(h ^ ch.codePointAt(0), 0x01000193)
+  return h >>> 0
 }
 
 function tips(r, p) {
