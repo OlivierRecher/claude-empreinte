@@ -147,11 +147,15 @@ test('format : l\'unité est choisie après arrondi (relecture #7, #8, #9)', () 
   assert.equal(duration(36), '1,5 jour')
   assert.equal(rangeText({ low: 1.5e9, high: 2.5e9 }, energy), '1 500 – 2 500 MWh')
   assert.equal(rangeText({ low: 999.6, high: 999.9 }, energy), '1 – 1 kWh')
-  assert.equal(comparisonText({ kind: 'washing', cycles: 1.46 }), '1,5 cycle de lave-linge')
-  assert.equal(comparisonText({ kind: 'washing', cycles: 1.5 }), '1,5 cycle de lave-linge')
-  assert.equal(comparisonText({ kind: 'washing', cycles: 2 }), '2 cycles de lave-linge')
-  assert.equal(comparisonText({ kind: 'car', km: 0.9999 }), '1 km en voiture thermique')
-  assert.equal(comparisonText({ kind: 'car', km: 0.42 }), '420 m en voiture thermique')
+  const catalog = TEST.comparisons.catalog ?? []
+  const washing = catalog.find((e) => e.one?.includes('cycle de lave-linge'))
+  const car = catalog.find((e) => e.id === 'car')
+  assert.ok(washing && car, 'lave-linge et voiture dans comparisons.catalog')
+  assert.equal(comparisonText({ ...washing, quantity: 1.46 }), '1,5 cycle de lave-linge')
+  assert.equal(comparisonText({ ...washing, quantity: 1.5 }), '1,5 cycle de lave-linge')
+  assert.equal(comparisonText({ ...washing, quantity: 2 }), '2 cycles de lave-linge')
+  assert.equal(comparisonText({ ...car, quantity: 0.9999 }), '1 km en voiture thermique')
+  assert.equal(comparisonText({ ...car, quantity: 0.42 }), '420 m en voiture thermique')
 })
 
 test('shortDate lit les clés de jour en heure locale (relecture #1)', () => {
@@ -197,10 +201,11 @@ test('buildReport : comparaisons et sessions', async () => {
   const rep = buildReport(calls, sessions, TEST, { label: 'test' })
   assert.equal(rep.totals.sessions, 2)
   assert.equal(rep.sessions[0].title, 'Bug du panier')
-  const car = rep.comparisons.find((c) => c.kind === 'car')
-  assert.ok(Math.abs(car.km - rep.totals.co2eG.central / TEST.comparisons.car_g_per_km) < 1e-12)
-  assert.ok(rep.comparisons.some((c) => c.kind === 'phone'))
-  assert.ok(rep.comparisons.some((c) => c.kind === 'water'))
+  const car = rep.comparisons[0]
+  assert.equal(car.id, 'car')
+  assert.ok(Math.abs(car.quantity - rep.totals.co2eG.central / 142) < 1e-12)
+  assert.ok(rep.comparisons.some((c) => c.dimension === 'energy'))
+  assert.ok(rep.comparisons.some((c) => c.dimension === 'water'))
 })
 
 test('CLI : --json et statusline sur les transcripts de test', () => {
