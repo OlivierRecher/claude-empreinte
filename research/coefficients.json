@@ -186,6 +186,7 @@
   },
 
   "comparisons": {
+    "note": "Valeurs relevées pour les équivalences. Le catalogue utilisé par le rapport (toutes les entrées, thèmes, libellés, sources et estimations signalées) est data/coefficients.json, comparisons.catalog ; il est repris dans METHODOLOGY.md, § Comparaisons.",
     "co2e": {
       "car_thermal": {"central": 142, "unit": "gCO2e per vehicle-km", "sources": ["https://impactco2.fr/outils/transport/voiturethermique"], "note": "impactCO2 (ADEME, 'Modélisation de l'empreinte carbone de la voiture - 2025'): 31.7 manufacturing + 111 fuel."},
       "car_electric": {"central": 67.4, "unit": "gCO2e per vehicle-km", "sources": ["https://impactco2.fr/outils/transport/voitureelectrique"], "note": "55.3 manufacturing + 12.1 electricity (French mix)."},

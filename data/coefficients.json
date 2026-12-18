@@ -41,19 +41,49 @@
   },
   "training_multiplier": { "low": 0.05, "central": 0.5, "high": 1.3, "note": "Entraînement amorti, en multiple du CO2e d'inférence. Exclu du calcul ; mentionné à part." },
   "comparisons": {
-    "car_g_per_km": 142,
-    "devices_w": { "led": 8, "laptop": 30, "tv": 100, "microwave": 1000, "kettle": 2000, "oven": 2500 },
-    "washing_cycle_wh": 700,
-    "phone_charge_wh": 18,
-    "glass_l": 0.25,
-    "bottle_l": 1.5,
-    "shower_l": 60,
-    "sources": {
-      "car_g_per_km": "https://impactco2.fr/outils/transport/voiturethermique (ADEME 2025 : 111 g carburant + 31,7 g fabrication)",
-      "devices_w": "ordres de grandeur de puissance nominale (ADEME pour four et télé, EDF pour bouilloire) ; LED, portable : estimations",
-      "washing_cycle_wh": "étiquette énergie UE, programmes éco 40-60 (estimation)",
-      "phone_charge_wh": "batterie 13-19 Wh + ~15 % de pertes de charge (estimation)",
-      "shower_l": "pommeau standard 12 L/min × 5 min (ADEME : 35 L avec pommeau économe)"
-    }
+    "about": "Équivalences du rapport (« C'est comme… »). Quantité = total de la dimension (g CO2e, Wh ou L) / value. form : count (nombre accordé), duration (value en W, quantité en heures), distance (quantité en km). {n} reçoit la quantité mise en forme ; « one » en dessous de 2 (valeur affichée), « many » à partir de 2. Une entrée n'est retenue que si sa quantité est dans sa plage de lisibilité (readable de l'entrée, sinon la plage par défaut de sa forme : duration en heures, count pour count et distance). Sources : METHODOLOGY.md, § Comparaisons.",
+    "readable": {
+      "count": { "min": 0.5, "max": 100 },
+      "duration": { "min": 0.05, "max": 12 }
+    },
+    "catalog": [
+      { "id": "car", "dimension": "co2e", "theme": "transport", "form": "distance", "value": 142, "unit": "km", "icon": "🚗", "one": "{n} en voiture thermique", "source": "https://impactco2.fr/outils/transport/voiturethermique (ADEME 2025 : 111 g carburant + 31,7 g fabrication)" },
+
+      { "id": "steak-boeuf", "dimension": "co2e", "theme": "alimentation", "form": "count", "value": 2700, "unit": "steak", "icon": "🥩", "one": "l'empreinte de {n} steak de bœuf", "many": "l'empreinte de {n} steaks de bœuf", "source": "Agribalyse 3.1 (ADEME) : steak haché de bœuf cru ≈ 27 kg CO2e/kg, portion de 100 g (estimation)", "estimate": true },
+      { "id": "repas-boeuf", "dimension": "co2e", "theme": "alimentation", "form": "count", "value": 7260, "unit": "repas", "icon": "🍽️", "one": "l'empreinte de {n} repas avec du bœuf", "many": "l'empreinte de {n} repas avec du bœuf", "source": "https://impactco2.fr/outils/alimentation (ADEME, repas avec du bœuf : 7,26 kg CO2e)" },
+      { "id": "repas-poulet", "dimension": "co2e", "theme": "alimentation", "form": "count", "value": 1580, "unit": "repas", "icon": "🍗", "one": "l'empreinte de {n} repas avec du poulet", "many": "l'empreinte de {n} repas avec du poulet", "source": "https://impactco2.fr/outils/alimentation (ADEME, repas avec du poulet : 1,58 kg CO2e)" },
+      { "id": "repas-vegetarien", "dimension": "co2e", "theme": "alimentation", "form": "count", "value": 510, "unit": "repas", "icon": "🥗", "one": "l'empreinte de {n} repas végétarien", "many": "l'empreinte de {n} repas végétariens", "source": "https://impactco2.fr/outils/alimentation (ADEME, repas végétarien : 0,51 kg CO2e)" },
+      { "id": "tshirt-coton", "dimension": "co2e", "theme": "habillement", "form": "count", "value": 5400, "unit": "t-shirt", "icon": "👕", "one": "la fabrication de {n} t-shirt en coton", "many": "la fabrication de {n} t-shirts en coton", "source": "https://impactco2.fr/outils/habillement : ordre de grandeur à recouper (estimation)", "estimate": true },
+      { "id": "jean", "dimension": "co2e", "theme": "habillement", "form": "count", "value": 23000, "unit": "jean", "icon": "👖", "one": "la fabrication de {n} jean", "many": "la fabrication de {n} jeans", "source": "https://impactco2.fr/outils/habillement : ordre de grandeur à recouper (estimation)", "estimate": true },
+      { "id": "baskets", "dimension": "co2e", "theme": "habillement", "form": "count", "value": 14000, "unit": "paire", "icon": "👟", "one": "la fabrication de {n} paire de baskets", "many": "la fabrication de {n} paires de baskets", "source": "https://impactco2.fr/outils/habillement : ordre de grandeur à recouper (estimation)", "estimate": true },
+      { "id": "streaming-video", "dimension": "co2e", "theme": "numerique", "form": "count", "value": 32, "unit": "h", "icon": "🎬", "one": "{n} heure de streaming vidéo", "many": "{n} heures de streaming vidéo", "source": "https://impactco2.fr/outils/usagenumerique (11,5 kg pour 364 h par an ; 26 à 116 g/h selon l'écran, étude ADEME-Arcep-Arcom 2024)" },
+      { "id": "fabrication-smartphone", "dimension": "co2e", "theme": "numerique", "form": "count", "value": 40000, "unit": "smartphone", "icon": "📱", "one": "la fabrication de {n} smartphone", "many": "la fabrication de {n} smartphones", "source": "https://impactco2.fr/outils/numerique : 30 à 85 kg CO2e selon le modèle, 40 kg retenus (estimation)", "estimate": true },
+      { "id": "tgv", "dimension": "co2e", "theme": "transport", "form": "distance", "value": 2.93, "unit": "km", "icon": "🚄", "one": "{n} en TGV", "source": "https://impactco2.fr/outils/transport/tgv (Base Empreinte ADEME : 0,63 g construction + 2,3 g traction par passager-km)" },
+      { "id": "bus", "dimension": "co2e", "theme": "transport", "form": "distance", "value": 113, "unit": "km", "icon": "🚌", "one": "{n} en bus", "source": "https://impactco2.fr/outils/transport/busthermique : par passager-km, ordre de grandeur à recouper (estimation)", "estimate": true },
+      { "id": "avion-court-courrier", "dimension": "co2e", "theme": "transport", "form": "distance", "value": 259, "unit": "km", "icon": "✈️", "one": "{n} en avion court-courrier", "source": "https://impactco2.fr/outils/transport/avion-courtcourrier : par passager-km, traînées incluses, ordre de grandeur à recouper (estimation)", "estimate": true },
+
+      { "id": "bouilloire", "dimension": "energy", "theme": "maison", "form": "duration", "value": 2000, "unit": "h", "icon": "🫖", "one": "une bouilloire allumée {n}", "source": "puissance nominale 2 000 W (EDF, fournisseurs-electricite.com)" },
+      { "id": "micro-ondes", "dimension": "energy", "theme": "maison", "form": "duration", "value": 1000, "unit": "h", "icon": "🍲", "one": "un micro-ondes allumé {n}", "source": "puissance nominale 1 000 W (fournisseurs-electricite.com)" },
+      { "id": "four", "dimension": "energy", "theme": "maison", "form": "duration", "value": 2500, "unit": "h", "icon": "🔥", "one": "un four électrique allumé {n}", "source": "puissance nominale 2 500 W (ADEME, Engie)" },
+      { "id": "seche-cheveux", "dimension": "energy", "theme": "maison", "form": "duration", "value": 1800, "unit": "h", "icon": "💨", "one": "un sèche-cheveux allumé {n}", "source": "puissance nominale 800 à 2 000 W (kelwatt.fr, fournisseurs-electricite.com)" },
+      { "id": "radiateur", "dimension": "energy", "theme": "maison", "form": "duration", "value": 1500, "unit": "h", "icon": "🌡️", "one": "un radiateur électrique allumé {n}", "source": "1 500 W, radiateur d'une pièce de 15 m² environ (estimation)", "estimate": true },
+      { "id": "television", "dimension": "energy", "theme": "maison", "form": "duration", "value": 100, "unit": "h", "icon": "📺", "one": "une télé allumée {n}", "source": "ADEME, guide Électricité (152 kWh/an pour la télé principale) ; 100 W en marche (estimation)", "estimate": true },
+      { "id": "ordinateur-portable", "dimension": "energy", "theme": "maison", "form": "duration", "value": 30, "unit": "h", "icon": "💻", "one": "un ordinateur portable allumé {n}", "source": "30 W en usage courant (estimation)", "estimate": true },
+      { "id": "ampoule-led", "dimension": "energy", "theme": "maison", "form": "duration", "value": 8, "unit": "h", "icon": "💡", "one": "une ampoule LED allumée {n}", "source": "LED de 806 lm, équivalent 60 W à incandescence (estimation)", "estimate": true },
+      { "id": "lave-linge", "dimension": "energy", "theme": "maison", "form": "count", "value": 700, "unit": "cycle", "icon": "🧺", "one": "{n} cycle de lave-linge", "many": "{n} cycles de lave-linge", "source": "étiquette énergie UE, programmes éco 40-60 (estimation)", "estimate": true },
+      { "id": "lave-vaisselle", "dimension": "energy", "theme": "maison", "form": "count", "value": 900, "unit": "cycle", "icon": "🫧", "one": "{n} cycle de lave-vaisselle", "many": "{n} cycles de lave-vaisselle", "source": "étiquette énergie UE, programme éco, 0,7 à 1 kWh (estimation)", "estimate": true },
+      { "id": "recharge-smartphone", "dimension": "energy", "theme": "maison", "form": "count", "value": 18, "unit": "recharge", "icon": "🔋", "one": "{n} recharge de smartphone", "many": "{n} recharges de smartphone", "source": "batterie 13 à 19 Wh + ~15 % de pertes de charge (estimation)", "estimate": true },
+      { "id": "velo-electrique", "dimension": "energy", "theme": "transport", "form": "distance", "value": 10, "unit": "km", "icon": "🚲", "one": "{n} en vélo électrique", "source": "batterie de 400 à 500 Wh pour 40 à 60 km d'assistance, pertes de charge incluses (estimation)", "estimate": true },
+      { "id": "recharge-voiture-electrique", "dimension": "energy", "theme": "transport", "form": "count", "value": 60000, "unit": "recharge", "icon": "🔌", "one": "{n} recharge complète de voiture électrique", "many": "{n} recharges complètes de voiture électrique", "source": "batterie de 50 à 60 kWh + ~10 % de pertes de recharge (estimation)", "estimate": true },
+      { "id": "voiture-electrique", "dimension": "energy", "theme": "transport", "form": "distance", "value": 170, "unit": "km", "icon": "🚙", "one": "{n} en voiture électrique", "source": "15 à 17 kWh/100 km au compteur + pertes de recharge (estimation)", "estimate": true },
+
+      { "id": "cuillere-eau", "dimension": "water", "theme": "eau", "form": "count", "value": 0.015, "unit": "cuillère", "icon": "🥄", "one": "{n} cuillère à soupe d'eau", "many": "{n} cuillères à soupe d'eau", "source": "cuillère à soupe de 15 mL (convention)" },
+      { "id": "verre-eau", "dimension": "water", "theme": "eau", "form": "count", "value": 0.25, "unit": "verre", "icon": "🥛", "one": "{n} verre d'eau", "many": "{n} verres d'eau", "source": "verre courant de 20 à 25 cL (convention)" },
+      { "id": "bouteille-eau", "dimension": "water", "theme": "eau", "form": "count", "value": 1.5, "unit": "bouteille", "icon": "🧴", "one": "{n} bouteille d'eau de 1,5\u00a0L", "many": "{n} bouteilles d'eau de 1,5\u00a0L", "source": "contenance de la bouteille (définition)" },
+      { "id": "seau-eau", "dimension": "water", "theme": "eau", "form": "count", "value": 10, "unit": "seau", "icon": "🪣", "one": "{n} seau d'eau de 10\u00a0L", "many": "{n} seaux d'eau de 10\u00a0L", "source": "contenance du seau (définition)" },
+      { "id": "chasse-eau", "dimension": "water", "theme": "eau", "form": "count", "value": 6, "unit": "chasse", "icon": "🚽", "one": "{n} chasse d'eau", "many": "{n} chasses d'eau", "source": "chasse d'eau standard de 6 L, 3 L en petit volume (estimation)", "estimate": true },
+      { "id": "douche", "dimension": "water", "theme": "eau", "form": "count", "value": 60, "unit": "douche", "icon": "🚿", "one": "{n} douche de 5\u00a0min", "many": "{n} douches de 5\u00a0min", "source": "pommeau standard 12 L/min × 5 min (ADEME : 35 L avec pommeau économe)" },
+      { "id": "bain", "dimension": "water", "theme": "eau", "form": "count", "value": 150, "unit": "bain", "icon": "🛁", "one": "{n} bain", "many": "{n} bains", "source": "https://agirpourlatransition.ademe.fr/particuliers/maison/astuces-reduire-facture-deau-denergie : 150 à 200 L par bain, valeur basse retenue (estimation)", "estimate": true }
+    ]
   }
 }

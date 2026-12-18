@@ -1,6 +1,6 @@
 ---
 name: empreinte
-description: Estime l'impact écologique (énergie, CO₂e, eau) des sessions Claude Code de l'utilisateur à partir de ses transcripts locaux, avec des comparaisons parlantes (km en voiture, temps d'allumage d'un appareil, recharges de smartphone, verres d'eau) et des conseils pour réduire. À utiliser quand l'utilisateur demande l'empreinte carbone, la consommation d'énergie ou d'eau, ou l'impact écologique ou environnemental de ses requêtes Claude, de cette session, de sa journée, de sa semaine ou de son mois, ou tape /empreinte.
+description: Estime l'impact écologique (énergie, CO₂e, eau) des sessions Claude Code de l'utilisateur à partir de ses transcripts locaux, avec des comparaisons parlantes (km en voiture thermique, puis une équivalence énergie, une équivalence eau et une équivalence de la vie courante comme un steak de bœuf, un t-shirt ou des km en TGV, qui varient d'une période à l'autre) et des conseils pour réduire. À utiliser quand l'utilisateur demande l'empreinte carbone, la consommation d'énergie ou d'eau, ou l'impact écologique ou environnemental de ses requêtes Claude, de cette session, de sa journée, de sa semaine ou de son mois, ou tape /empreinte.
 argument-hint: "[session|aujourdhui|semaine|mois|tout] [--projet X] [--html]"
 allowed-tools: Bash(node *), Bash(npx --allow-git=all -y github:OlivierRecher/claude-empreinte *)
 ---
@@ -34,7 +34,7 @@ La session en cours est détectée automatiquement (variable `CLAUDE_CODE_SESSIO
 
 ## Restituer
 
-1. Recopie la sortie telle quelle dans un bloc ```text, sans la reformuler.
+1. Recopie la sortie telle quelle dans un bloc ```text, sans la reformuler. Les équivalences du bloc « C'est comme… » changent d'une période à l'autre : ne les remplace pas par d'autres et n'en ajoute pas.
 2. Ajoute au plus deux phrases : ce qui pèse le plus et le conseil le plus utile parmi ceux affichés. Pas de chiffres qui ne sont pas dans la sortie.
 3. Rappelle une seule fois, en une ligne, que ce sont des estimations (valeur centrale et intervalle 5–95 %) et que `empreinte methode` détaille les sources.
 

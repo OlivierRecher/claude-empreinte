@@ -52,18 +52,70 @@ Les écritures de cache 5 min et 1 h demandent le même calcul : on leur appliqu
 
 ## Comparaisons
 
-Elles portent sur la valeur centrale.
+Elles portent sur la valeur centrale et viennent du catalogue `comparisons.catalog` de [data/coefficients.json](data/coefficients.json). Chaque rapport en affiche quatre :
 
-| Équivalence | Valeur | Source |
-|---|---|---|
-| Voiture thermique moyenne | 142 gCO2e/km (fabrication incluse) | [impactCO2, ADEME 2025](https://impactco2.fr/outils/transport/voiturethermique) |
-| Bouilloire, micro-ondes, four | 2 000, 1 000, 2 500 W | puissance nominale (ADEME pour le four, EDF pour la bouilloire) |
-| Télé, ordinateur portable, ampoule LED | 100, 30, 8 W | estimations d'usage |
-| Cycle de lave-linge | 0,7 kWh | étiquette énergie UE, programmes éco (estimation) |
-| Recharge complète de smartphone | 18 Wh | batterie 13 à 19 Wh + pertes de charge (estimation) |
-| Verre d'eau, bouteille, douche de 5 min | 0,25 L, 1,5 L, 60 L | 12 L/min avec un pommeau standard (ADEME : 35 L avec un pommeau économe) |
+1. la voiture thermique, toujours en première ligne (c'est aussi la seule équivalence de la barre d'état) ;
+2. une équivalence **énergie** (durée d'un appareil, cycle, recharge, km électrique) ;
+3. une équivalence **eau** ;
+4. une équivalence **CO2e** libre, tirée de la vie courante (alimentation, habillement, numérique, transport).
 
-L'énergie est comparée à la durée de fonctionnement d'un appareil. On ne la convertit pas en CO2e avec le mix électrique français, bien moins carboné que celui des data centers américains : la comparaison serait trompeuse.
+Hors voiture, les trois lignes viennent de thèmes différents. Une équivalence n'est retenue que si sa quantité est lisible : un nombre entre 0,5 et 100, ou une durée entre 3 min et 12 h (bornes réglables dans le catalogue, au besoin par entrée). Quand aucune candidate d'une ligne n'est lisible, on prend la plus proche de la plage, l'écart étant mesuré en rapport (en log) à la borne la plus proche : 150 l'emporte sur 0,1, car 1,5× au-dessus de 100 est plus près que 5× sous 0,5.
+
+Parmi les candidates retenues, le choix est pseudo-aléatoire : le thème de la ligne libre est tiré d'abord, puis chaque équivalence. La graine est un hachage du périmètre du rapport (libellé de la période, jours de début et de fin, identifiants des sessions) : la même commande sur les mêmes données redonne le même rapport, une autre période ou d'autres sessions donnent une autre combinaison.
+
+**Climat (CO2e)**
+
+| Équivalence | `id` | Thème | Valeur | Source |
+|---|---|---|---|---|
+| 🚗 Km en voiture thermique moyenne (fil rouge, toujours en tête) | `car` | transport | 142 g CO2e/km | [impactCO2](https://impactco2.fr/outils/transport/voiturethermique) (ADEME 2025 : 111 g carburant + 31,7 g fabrication) |
+| 🥩 Steak de bœuf (100 g) | `steak-boeuf` | alimentation | 2 700 g CO2e | Agribalyse 3.1 (ADEME) : steak haché de bœuf cru ≈ 27 kg CO2e/kg, portion de 100 g (estimation) |
+| 🍽️ Repas avec du bœuf | `repas-boeuf` | alimentation | 7 260 g CO2e | [impactCO2](https://impactco2.fr/outils/alimentation) (ADEME, repas avec du bœuf : 7,26 kg CO2e) |
+| 🍗 Repas avec du poulet | `repas-poulet` | alimentation | 1 580 g CO2e | [impactCO2](https://impactco2.fr/outils/alimentation) (ADEME, repas avec du poulet : 1,58 kg CO2e) |
+| 🥗 Repas végétarien | `repas-vegetarien` | alimentation | 510 g CO2e | [impactCO2](https://impactco2.fr/outils/alimentation) (ADEME, repas végétarien : 0,51 kg CO2e) |
+| 👕 T-shirt en coton (fabrication) | `tshirt-coton` | habillement | 5 400 g CO2e | [impactCO2](https://impactco2.fr/outils/habillement) : ordre de grandeur à recouper (estimation) |
+| 👖 Jean (fabrication) | `jean` | habillement | 23 000 g CO2e | [impactCO2](https://impactco2.fr/outils/habillement) : ordre de grandeur à recouper (estimation) |
+| 👟 Paire de baskets (fabrication) | `baskets` | habillement | 14 000 g CO2e | [impactCO2](https://impactco2.fr/outils/habillement) : ordre de grandeur à recouper (estimation) |
+| 🎬 Heure de streaming vidéo | `streaming-video` | numerique | 32 g CO2e | [impactCO2](https://impactco2.fr/outils/usagenumerique) (11,5 kg pour 364 h par an ; 26 à 116 g/h selon l'écran, étude ADEME-Arcep-Arcom 2024) |
+| 📱 Smartphone (fabrication) | `fabrication-smartphone` | numerique | 40 000 g CO2e | [impactCO2](https://impactco2.fr/outils/numerique) : 30 à 85 kg CO2e selon le modèle, 40 kg retenus (estimation) |
+| 🚄 Km en TGV, par passager | `tgv` | transport | 2,93 g CO2e/km | [impactCO2](https://impactco2.fr/outils/transport/tgv) (Base Empreinte ADEME : 0,63 g construction + 2,3 g traction par passager-km) |
+| 🚌 Km en bus thermique, par passager | `bus` | transport | 113 g CO2e/km | [impactCO2](https://impactco2.fr/outils/transport/busthermique) : par passager-km, ordre de grandeur à recouper (estimation) |
+| ✈️ Km en avion court-courrier, par passager | `avion-court-courrier` | transport | 259 g CO2e/km | [impactCO2](https://impactco2.fr/outils/transport/avion-courtcourrier) : par passager-km, traînées incluses, ordre de grandeur à recouper (estimation) |
+
+**Énergie**
+
+| Équivalence | `id` | Thème | Valeur | Source |
+|---|---|---|---|---|
+| 🫖 Bouilloire (durée) | `bouilloire` | maison | 2 000 W | puissance nominale 2 000 W (EDF, fournisseurs-electricite.com) |
+| 🍲 Micro-ondes (durée) | `micro-ondes` | maison | 1 000 W | puissance nominale 1 000 W (fournisseurs-electricite.com) |
+| 🔥 Four électrique (durée) | `four` | maison | 2 500 W | puissance nominale 2 500 W (ADEME, Engie) |
+| 💨 Sèche-cheveux (durée) | `seche-cheveux` | maison | 1 800 W | puissance nominale 800 à 2 000 W (kelwatt.fr, fournisseurs-electricite.com) |
+| 🌡️ Radiateur électrique (durée) | `radiateur` | maison | 1 500 W | 1 500 W, radiateur d'une pièce de 15 m² environ (estimation) |
+| 📺 Télé (durée) | `television` | maison | 100 W | ADEME, guide Électricité (152 kWh/an pour la télé principale) ; 100 W en marche (estimation) |
+| 💻 Ordinateur portable (durée) | `ordinateur-portable` | maison | 30 W | 30 W en usage courant (estimation) |
+| 💡 Ampoule LED (durée) | `ampoule-led` | maison | 8 W | LED de 806 lm, équivalent 60 W à incandescence (estimation) |
+| 🧺 Cycle de lave-linge | `lave-linge` | maison | 700 Wh | étiquette énergie UE, programmes éco 40-60 (estimation) |
+| 🫧 Cycle de lave-vaisselle | `lave-vaisselle` | maison | 900 Wh | étiquette énergie UE, programme éco, 0,7 à 1 kWh (estimation) |
+| 🔋 Recharge complète de smartphone | `recharge-smartphone` | maison | 18 Wh | batterie 13 à 19 Wh + ~15 % de pertes de charge (estimation) |
+| 🚲 Km en vélo électrique | `velo-electrique` | transport | 10 Wh/km | batterie de 400 à 500 Wh pour 40 à 60 km d'assistance, pertes de charge incluses (estimation) |
+| 🔌 Recharge complète de voiture électrique | `recharge-voiture-electrique` | transport | 60 000 Wh | batterie de 50 à 60 kWh + ~10 % de pertes de recharge (estimation) |
+| 🚙 Km en voiture électrique | `voiture-electrique` | transport | 170 Wh/km | 15 à 17 kWh/100 km au compteur + pertes de recharge (estimation) |
+
+**Eau**
+
+| Équivalence | `id` | Thème | Valeur | Source |
+|---|---|---|---|---|
+| 🥄 Cuillère à soupe d'eau | `cuillere-eau` | eau | 0,015 L | cuillère à soupe de 15 mL (convention) |
+| 🥛 Verre d'eau | `verre-eau` | eau | 0,25 L | verre courant de 20 à 25 cL (convention) |
+| 🧴 Bouteille d'eau | `bouteille-eau` | eau | 1,5 L | contenance de la bouteille (définition) |
+| 🪣 Seau d'eau | `seau-eau` | eau | 10 L | contenance du seau (définition) |
+| 🚽 Chasse d'eau | `chasse-eau` | eau | 6 L | chasse d'eau standard de 6 L, 3 L en petit volume (estimation) |
+| 🚿 Douche de 5 min | `douche` | eau | 60 L | pommeau standard 12 L/min × 5 min (ADEME : 35 L avec pommeau économe) |
+| 🛁 Bain | `bain` | eau | 150 L | [ADEME](https://agirpourlatransition.ademe.fr/particuliers/maison/astuces-reduire-facture-deau-denergie) : 150 à 200 L par bain, valeur basse retenue (estimation) |
+
+
+On compare l'énergie à une énergie et le CO2e à un CO2e. L'énergie n'est jamais convertie en CO2e avec le mix électrique français, bien moins carboné que celui des data centers américains : la comparaison serait trompeuse. Les aliments et les vêtements servent d'équivalence CO2e uniquement : leur « eau virtuelle » (pluie et irrigation comprises) ne se compare pas à l'eau consommée pour refroidir les serveurs et produire leur électricité.
+
+Les valeurs marquées « estimation » n'ont pas pu être recoupées avec une source primaire ; elles sont signalées comme telles dans le catalogue (`"estimate": true`).
 
 ## Incertitudes principales
 
@@ -105,6 +157,6 @@ Comparaison avec d'autres méthodes : les coefficients de [Couch](https://www.si
 - Énergie réelle du mode rapide.
 - Part de l'inférence hors des États-Unis.
 - Borne basse de l'eau liée à l'électricité.
-- Puissance d'une ampoule LED, d'un portable, d'un lave-linge, d'un smartphone ; taille d'un verre d'eau.
+- Équivalences marquées « estimation » dans le tableau Comparaisons (puissance ou consommation de certains appareils, recharges, vêtements, steak, bus, avion) ; taille d'un verre d'eau.
 - Différences entre générations d'une même classe : Opus 4.0 / 4.1 et Claude 3 Opus, facturés 3 à 4 fois plus cher qu'Opus 5.5, sont comptés comme Opus et probablement sous-estimés (la valeur haute d'Opus sert alors de cas de sensibilité).
 - Les appels de compaction du contexte ne figurent pas dans les transcripts avec leurs tokens et ne sont pas comptés.

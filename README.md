@@ -13,8 +13,8 @@ L'impact écologique de tes sessions Claude Code (énergie, CO₂e, eau), comme 
    C'est comme…
    🚗  27 km en voiture thermique
    🫖  une bouilloire allumée 4 h 58
-   📱  551 recharges de smartphone
-   🧴  33 bouteilles d'eau de 1,5 L
+   🪣  4,9 seaux d'eau de 10 L
+   🥩  l'empreinte de 1,4 steak de bœuf
 
    D'où vient l'énergie
    Contexte relu (cache)   ████████████████░░░░  78 %
@@ -27,6 +27,7 @@ L'impact écologique de tes sessions Claude Code (énergie, CO₂e, eau), comme 
 ```
 
 - **Local** : lit `~/.claude/projects`, rien n'est envoyé nulle part.
+- **Varié, mais reproductible** : la voiture thermique ouvre toujours le bloc « C'est comme… ». Les trois autres lignes (une énergie, une eau, une équivalence CO₂e de la vie courante : alimentation, habillement, numérique, transport) changent d'une période à l'autre, parmi un catalogue sourcé. La même commande sur les mêmes données redonne le même rapport.
 - **Sourcé** : chaque coefficient a ses sources (Google, Mistral/ADEME, EcoLogits, LBNL, eGRID, impactCO2…), voir [METHODOLOGY.md](METHODOLOGY.md).
 - **Honnête** : une valeur centrale et un intervalle 5–95 %. Anthropic ne publie pas ses chiffres, il s'agit donc d'une estimation.
 - **Précis** sur ce qu'on peut mesurer : tokens par catégorie (entrée, écriture et lecture de cache, sortie), modèle, mode rapide, sous-agents, recherches web, et surcoût des longs contextes.
@@ -66,6 +67,21 @@ npm i -g ~/.claude-empreinte          # mise à jour : git -C ~/.claude-empreint
 | `empreinte --json` | données brutes pour d'autres outils |
 | `empreinte --ligne` | résumé sur une ligne |
 | `empreinte methode` | méthode de calcul et sources |
+
+### Sortie `--json`
+
+Le champ `comparisons` est une liste de quatre équivalences, la voiture thermique en premier (`id` : `car`). Chaque entrée garde ces champs stables :
+
+| Champ | Contenu |
+| --- | --- |
+| `id` | identifiant de l'équivalence dans `data/coefficients.json` (`car`, `steak-boeuf`, `bouilloire`, `douche`…) |
+| `dimension` | `co2e`, `energy` ou `water` : la dimension du total comparé |
+| `theme` | `alimentation`, `habillement`, `numerique`, `transport`, `maison` ou `eau` |
+| `quantity` | nombre d'unités : total de la dimension divisé par `value` (heures pour une durée, km pour une distance) |
+| `unit` | unité de `quantity` (`km`, `h`, `verre`, `cycle`…) |
+| `icon`, `form`, `one`, `many` | icône, forme (`count`, `duration`, `distance`) et libellés français, où `{n}` reçoit la quantité mise en forme |
+
+Les champs `value`, `source` et `estimate` reprennent l'entrée du catalogue. Les anciens champs propres à chaque type (`kind`, `km`, `hours`, `charges`, `count`…) n'existent plus. Pour la voiture, utilise `comparisons.find((c) => c.id === 'car').quantity` (en km).
 
 ### Dans la barre d'état de Claude Code
 
