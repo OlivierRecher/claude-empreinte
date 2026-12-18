@@ -200,6 +200,12 @@ test('catalogue : chaque entrée a une source, reprise dans le tableau « Compar
     assert.ok(typeof e.source === 'string' && e.source.trim().length > 5, `${e.id} : source`)
     const line = section.split('\n').find((l) => l.startsWith('|') && l.includes(`\`${e.id}\``))
     assert.ok(line, `${e.id} : ligne du tableau « Comparaisons » citant \`${e.id}\``)
+    // La ligne reprend la source de l'entrée : son URL quand elle en a une, et le reste de la
+    // référence (organisme, base, hypothèse) tel qu'écrit dans le catalogue.
+    const url = e.source.match(/https?:\/\/\S+/)?.[0]
+    if (url) assert.ok(line.includes(`](${url})`), `${e.id} : la ligne cite l'URL ${url} en lien`)
+    const reference = (url ? e.source.replace(url, '') : e.source).trim()
+    if (reference) assert.ok(line.includes(reference), `${e.id} : la ligne reprend la référence « ${reference} »`)
     if (e.estimate) assert.match(line, /estimation/i, `${e.id} : valeur estimée signalée comme telle`)
     if (/estimation/i.test(e.source)) assert.equal(e.estimate, true, `${e.id} : source estimée → estimate: true`)
   }
